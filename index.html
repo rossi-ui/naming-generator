@@ -3,19 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Naming Generator v02</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&display=swap">
 <style>
 /* Layout: formulario con el mismo orden que el nombre; output fijo a la derecha en pantallas anchas.
-   Paleta: Radical Red (acción y selección), Moonlight (superficies y bordes), Sunbeam (lo que falta). */
+   Paleta: Radical Red (acción y selección), Moonlight (superficies y bordes), Sunbeam (lo que falta).
+   Fondo transparente para fundirse con Notion; el tema sigue al modo claro/oscuro del sistema o de Notion
+   (se puede forzar con ?theme=light o ?theme=dark en la URL). */
 :root {
+  color-scheme: light dark;
   --red: #FF355E;
   --on-red: #ffffff;
   --moon: #C6CDED;
   --sun: #FFC155;
-  --bg: #F3F5FC;
+  --bg: transparent;
   --surface: #ffffff;
   --surface2: #E7EAF7;
   --panel: #E9ECF9;
@@ -27,7 +31,6 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #11121D;
     --surface: #1A1C2D;
     --surface2: #232640;
     --panel: #1F2238;
@@ -35,11 +38,10 @@
     --fg: #EEF0FB;
     --muted: #A3A9CC;
     --sun-soft: #4D3F1E;
-    color-scheme: dark;
   }
 }
+:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
-  --bg: #11121D;
   --surface: #1A1C2D;
   --surface2: #232640;
   --panel: #1F2238;
@@ -52,6 +54,10 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Sin barras de desplazamiento: dentro del embed de Notion no deben verse nunca. */
+html, body { background: transparent; }
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+::-webkit-scrollbar { display: none; width: 0; height: 0; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-weight: 400; font-size: 14px; line-height: 1.45; font-feature-settings: "calt" 0, "liga" 0; }
 button, input { font-family: var(--font); }
 
@@ -119,11 +125,13 @@ input::placeholder { color: var(--muted); opacity: .75; }
 .copy:hover:not(:disabled) { filter: brightness(.94); }
 .copy:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; }
 
-.history { margin-top: 20px; }
-.history h2 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.history { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.hist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hist-tools { display: flex; align-items: center; gap: 10px; }
+.hist-empty { margin: 0; font-size: 12px; color: var(--muted); }
 .link-btn { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
 .link-btn.warn { border-color: var(--red); color: var(--red); }
-.hist-list { display: grid; gap: 6px; max-height: 240px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.hist-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .hist-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
 .hist-item span { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
 .hist-item button { flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--fg); cursor: pointer; }
@@ -152,7 +160,6 @@ button:not(:disabled) {
       </div>
       <div class="head-tools">
         <span class="chip">v02</span>
-        <button class="icon-btn" id="theme-btn" type="button" aria-label="Cambiar tema">☾</button>
       </div>
     </header>
 
@@ -174,13 +181,19 @@ button:not(:disabled) {
           <p class="name" id="out-name"></p>
           <button class="copy" id="out-copy" type="button" aria-label="Copiar nombre de la secuencia o export">Copiar</button>
         </div>
+        <div class="history" id="history" aria-label="Historial">
+          <div class="hist-head">
+            <span class="lbl" id="hist-title">Historial</span>
+            <span class="hist-tools">
+              <a class="sheet-link" id="sheet-link" target="_blank" rel="noopener">Google Sheet ↗</a>
+              <button class="link-btn" id="hist-clear" type="button" hidden>Borrar</button>
+            </span>
+          </div>
+          <p class="hist-empty" id="hist-empty">Los nombres que copies se guardan aquí y en el Google Sheet.</p>
+          <ul class="hist-list" id="hist-list"></ul>
+        </div>
       </section>
     </div>
-
-    <section class="history" id="history" aria-label="Historial" hidden>
-      <h2><span id="hist-title">Historial</span> <button class="link-btn" id="hist-clear" type="button">Borrar</button></h2>
-      <ul class="hist-list" id="hist-list"></ul>
-    </section>
   </div>
 </div>
 
@@ -198,6 +211,10 @@ button:not(:disabled) {
   var SUBTYPES = { SEO: ["TOFU", "MOFU", "BOFU"], SS: ["IGC", "CS", "INTV"] };
   var SUBTYPE_LABELS = { CS: "Core Story", INTV: "Interview" };
   var ID_SHEET = "https://docs.google.com/spreadsheets/d/1IY1So92a58F5JOArfJ-hyIBKI-OypivZbkgyusCEaD8/edit";
+  // Registro de copias: el mismo Apps Script que usaba la versión anterior, que escribe en el Sheet de nombres.
+  var SHEET_URL = "https://script.google.com/macros/s/AKfycbzT4DuVNyXtXVVMDO8LO_WNHsxRG05-y35I9w4gzJNpueK69ryxMd8-fj6UqV0zO0LG/exec";
+  var NAMES_SHEET = "https://docs.google.com/spreadsheets/d/1XjmQEnIS51Lq1ladf8dc_AFZOw2qkkRF-TEA5U4iTfA/edit";
+  var HISTORY_MAX = 5;
   var LABELS = { market: "mercado", period: "periodo", id: "ID", subtype: "subtipo", title: "título", campaign: "campaña", piece: "pieza", format: "formato", channel: "canal", aspect: "aspect ratio", subs: "idioma de subs" };
 
   var TYPES = [
@@ -545,11 +562,22 @@ button:not(:disabled) {
     else fallback();
   }
 
+  function syncToSheet(name, b) {
+    var p = new URLSearchParams();
+    p.append("name", name);
+    p.append("type", b.segs[0] ? b.segs[0].value : "");
+    p.append("market", state.market);
+    p.append("aspect", state.aspect);
+    try { fetch(SHEET_URL, { method: "POST", mode: "no-cors", body: p, keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+
   function renderHistory() {
     var list = $("hist-list");
     list.textContent = "";
-    $("history").hidden = history.length === 0;
-    $("hist-title").textContent = "Historial (" + history.length + ")";
+    history = history.slice(0, HISTORY_MAX);
+    $("hist-empty").hidden = history.length > 0;
+    $("hist-clear").hidden = history.length === 0;
+    $("hist-title").textContent = history.length ? "Historial (" + history.length + ")" : "Historial";
     history.forEach(function (n) {
       var li = mk("li", "hist-item");
       li.appendChild(mk("span", null, n));
@@ -566,9 +594,12 @@ button:not(:disabled) {
     var name = output[key];
     if (!name) return;
     copyText(name, $(buttonId), function () {
-      if (history.indexOf(name) !== -1) return;
+      // Como en la versión anterior, al Sheet va cada copia del nombre de secuencia / export.
+      if (key === "name") syncToSheet(name, output);
+      var i = history.indexOf(name);
+      if (i !== -1) history.splice(i, 1);
       history.unshift(name);
-      history = history.slice(0, 10);
+      history = history.slice(0, HISTORY_MAX);
       saveHistory(); renderHistory();
     });
   }
@@ -589,22 +620,14 @@ button:not(:disabled) {
   });
 
   /* ---------- Tema ---------- */
-  function currentTheme() {
-    var t = document.documentElement.getAttribute("data-theme");
-    if (t) return t;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  function paintThemeBtn() { $("theme-btn").textContent = currentTheme() === "dark" ? "☀︎" : "☾"; }
-  try { var saved = localStorage.getItem("naming-v02-theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (e) {}
-  $("theme-btn").addEventListener("click", function () {
-    var next = currentTheme() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    try { localStorage.setItem("naming-v02-theme", next); } catch (e) {}
-    paintThemeBtn();
-  });
+  // Automático (prefers-color-scheme). Solo se fuerza si la URL lleva ?theme=light o ?theme=dark.
+  try { localStorage.removeItem("naming-v02-theme"); } catch (e) {}
+  var forced = (location.search.match(/[?&]theme=(light|dark)\b/) || [])[1];
+  if (forced) document.documentElement.setAttribute("data-theme", forced);
 
   /* ---------- Arranque ---------- */
-  renderForm(); update(); renderHistory(); paintThemeBtn();
+  $("sheet-link").href = NAMES_SHEET;
+  renderForm(); update(); renderHistory();
 })();
 </script>
 </body>
