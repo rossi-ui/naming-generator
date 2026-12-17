@@ -10,7 +10,7 @@
 ![Estado](https://img.shields.io/badge/estado-beta-FFC155?style=for-the-badge)
 ![Hecho con](https://img.shields.io/badge/HTML%20%2B%20JS-un%20solo%20archivo-C6CDED?style=for-the-badge)
 
-[**🚀 Abrir la herramienta**](https://nicolasrossi-19.github.io/Factorial-Naming-Generator/)
+[**🚀 Abrir la herramienta**](https://rossi-ui.github.io/naming-generator/)
 
 </div>
 
@@ -65,7 +65,7 @@ Base: `[TIPO]_[MERCADO]_[PERÍODO]_..._[ASPECT]_v[NN]`
 ## 📝 Ponerla en Notion
 
 1. En la página de Notion, escribe `/embed`.
-2. Pega `https://nicolasrossi-19.github.io/Factorial-Naming-Generator/`
+2. Pega `https://rossi-ui.github.io/naming-generator/`
 3. Ajusta el tamaño del bloque. A partir de 880 px de ancho, el formulario y los resultados se ven uno al lado del otro.
 
 > 💡 Si el tema no coincide con el de Notion, añade `?theme=dark` o `?theme=light` al final de la URL del embed.
