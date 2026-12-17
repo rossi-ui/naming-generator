@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naming Generator v02</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: formulario con el mismo orden que el nombre; output fijo a la derecha en pantallas anchas.
+   Paleta: Radical Red (acción y selección), Moonlight (superficies y bordes), Sunbeam (lo que falta). */
+:root {
+  --red: #FF355E;
+  --on-red: #ffffff;
+  --moon: #C6CDED;
+  --sun: #FFC155;
+  --bg: #F3F5FC;
+  --surface: #ffffff;
+  --surface2: #E7EAF7;
+  --panel: #E9ECF9;
+  --border: #C6CDED;
+  --fg: #1A1D33;
+  --muted: #5A6082;
+  --sun-soft: #FFE8BA;
+  --font: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11121D;
+    --surface: #1A1C2D;
+    --surface2: #232640;
+    --panel: #1F2238;
+    --border: #3A3F66;
+    --fg: #EEF0FB;
+    --muted: #A3A9CC;
+    --sun-soft: #4D3F1E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11121D;
+  --surface: #1A1C2D;
+  --surface2: #232640;
+  --panel: #1F2238;
+  --border: #3A3F66;
+  --fg: #EEF0FB;
+  --muted: #A3A9CC;
+  --sun-soft: #4D3F1E;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-weight: 400; font-size: 14px; line-height: 1.45; font-feature-settings: "calt" 0, "liga" 0; }
+button, input { font-family: var(--font); }
+
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 20px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.eyebrow { margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.title { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+.head-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.chip { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--moon); color: #1A1D33; white-space: nowrap; }
+.icon-btn { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; font-size: 14px; line-height: 1; }
+.icon-btn:hover { border-color: var(--muted); }
+
+.layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 880px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  .out { position: sticky; top: 16px; }
+}
+
+.form { display: grid; gap: 16px; min-width: 0; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.lbl-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.lbl .opt-tag { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.sheet-link { font-size: 12px; font-weight: 600; color: var(--red); text-decoration: none; }
+.sheet-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.grp { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 6px; }
+.opt {
+  min-height: 38px; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--fg); font-size: 13px; font-weight: 400; line-height: 1.2; cursor: pointer;
+  font-feature-settings: "calt" 0;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.opt:hover { border-color: var(--muted); }
+.opt[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--on-red); font-weight: 600; }
+.opt.sm { min-height: 34px; font-size: 12px; }
+
+input[type="text"] {
+  width: 100%; min-height: 38px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--fg); font-size: 14px; font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+input[type="text"]:focus-visible, .opt:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--red); outline-offset: 2px;
+}
+input::placeholder { color: var(--muted); opacity: .75; }
+
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper .opt { width: 40px; font-size: 18px; padding: 0; }
+.stepper .opt:disabled { opacity: .4; cursor: default; }
+.stepper output { font-size: 15px; font-weight: 600; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.out { display: grid; gap: 12px; min-width: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); }
+.name { margin: 0; min-height: 3.4em; font-size: 16px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; word-break: break-word; }
+.name .sep { color: var(--red); }
+.name .miss { font-weight: 400; color: var(--fg); background: var(--sun-soft); border-radius: 4px; padding: 0 5px; box-shadow: inset 0 -2px 0 var(--sun); }
+.name .empty { font-weight: 400; color: var(--muted); }
+.copy { width: 100%; min-height: 44px; border: 0; border-radius: 9px; background: var(--red); color: var(--on-red); font-size: 14px; font-weight: 600; cursor: pointer; }
+.copy:hover:not(:disabled) { filter: brightness(.94); }
+.copy:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; }
+
+.history { margin-top: 20px; }
+.history h2 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.link-btn { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+.link-btn.warn { border-color: var(--red); color: var(--red); }
+.hist-list { display: grid; gap: 6px; max-height: 240px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.hist-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+.hist-item span { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.hist-item button { flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--fg); cursor: pointer; }
+
+button:not(:disabled) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .07), rgb(0 0 0 / .04));
+}
+.opt[aria-pressed="true"], .copy:not(:disabled) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .08), rgb(0 0 0 / .09));
+}
+.period-controls { display: grid; gap: 6px; }
+.period-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; }
+.period-toggle input { margin: 0; accent-color: var(--red); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="app" id="app">
+  <div class="wrap">
+    <header class="head">
+      <div>
+        <p class="eyebrow">Factorial · Video &amp; Motion</p>
+        <h1 class="title">Naming Generator</h1>
+      </div>
+      <div class="head-tools">
+        <span class="chip">v02</span>
+        <button class="icon-btn" id="theme-btn" type="button" aria-label="Cambiar tema">☾</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <form class="form" id="form" onsubmit="return false"></form>
+
+      <section class="out" aria-label="Nombres generados">
+        <div class="field">
+          <span class="lbl">Proyecto</span>
+          <label class="period-toggle" id="project-title-option" hidden>
+            <input type="checkbox" id="project-title-toggle">
+            <span id="project-title-label">Incluir título del video en el proyecto</span>
+          </label>
+          <p class="name" id="project-name"></p>
+          <button class="copy" id="project-copy" type="button" aria-label="Copiar nombre del proyecto">Copiar</button>
+        </div>
+        <div class="field">
+          <span class="lbl">Secuencia / export</span>
+          <p class="name" id="out-name"></p>
+          <button class="copy" id="out-copy" type="button" aria-label="Copiar nombre de la secuencia o export">Copiar</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="history" id="history" aria-label="Historial" hidden>
+      <h2><span id="hist-title">Historial</span> <button class="link-btn" id="hist-clear" type="button">Borrar</button></h2>
+      <ul class="hist-list" id="hist-list"></ul>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Datos de la convención ---------- */
+  var MARKETS = ["ES", "PT", "IT", "FR", "DE", "GL"];
+  var ASPECTS = ["16x9", "9x16", "4x5", "1x1"];
+  var PERIOD_PATTERN = /^\d{2}Q[1-4]$/;
+  var CHANNELS = ["YT", "LI", "IG", "PAID"];
+  var CHANNEL_LABELS = { YT: "YouTube", LI: "LinkedIn", IG: "Instagram", PAID: "Paid" };
+  var SS_FORMATS = ["LF", "MF", "SF", "PAID"];
+  var SUBTYPES = { SEO: ["TOFU", "MOFU", "BOFU"], SS: ["IGC", "CS", "INTV"] };
+  var SUBTYPE_LABELS = { CS: "Core Story", INTV: "Interview" };
+  var ID_SHEET = "https://docs.google.com/spreadsheets/d/1IY1So92a58F5JOArfJ-hyIBKI-OypivZbkgyusCEaD8/edit";
+  var LABELS = { market: "mercado", period: "periodo", id: "ID", subtype: "subtipo", title: "título", campaign: "campaña", piece: "pieza", format: "formato", channel: "canal", aspect: "aspect ratio", subs: "idioma de subs" };
+
+  var TYPES = [
+    { id: "SEO",    label: "SEO",        order: ["market", "period", "id", "subtype", "title", "aspect", "version"] },
+    { id: "SS",     label: "SS",         order: ["market", "period", "subtype", "title", "format", "aspect", "subs", "version"] },
+    { id: "PLWC",   label: "PLWC",       order: ["market", "period", "title", "aspect", "version"] },
+    { id: "CAMPAIGN", prefix: "CAMP", label: "Campañas", order: ["market", "period", "campaign", "piece", "aspect", "version"] },
+    { id: "SOCIAL", prefix: "SOC", label: "Social", order: ["market", "period", "title", "channel", "aspect", "version"], titleRequired: true },
+    { id: "TOPVOICES", prefix: "TV", label: "Top Voices", order: ["market", "period", "title", "channel", "aspect", "version"], titleRequired: true },
+    { id: "EVENTS", prefix: "EVT", label: "Events", order: ["market", "period", "title", "aspect", "version"], titleRequired: true },
+    { id: "CUSTOM", prefix: "CUST", label: "Custom", order: ["customPrefix", "market", "period", "title", "aspect", "version"], titleRequired: true }
+  ];
+  function typeById(id) { for (var i = 0; i < TYPES.length; i++) { if (TYPES[i].id === id) return TYPES[i]; } return null; }
+
+  /* ---------- Estado ---------- */
+  var state = {
+    projectTitleOn: false,
+    customPrefix: "CUST", includePeriod: true,
+    type: "", market: "", customPeriod: false, period: "", id: "", subtype: "", title: "", format: "", channel: "", aspect: "",
+    campaign: "", piece: "",
+    subsOn: false, subsLang: "", version: 1
+  };
+  var history = [];
+  try { var h = localStorage.getItem("naming-v02-history"); if (h) history = JSON.parse(h) || []; } catch (e) { history = []; }
+  function saveHistory() { try { localStorage.setItem("naming-v02-history", JSON.stringify(history)); } catch (e) {} }
+
+  /* ---------- Utilidades ---------- */
+  function $(id) { return document.getElementById(id); }
+  function pad(n, len) { var s = String(n); while (s.length < len) s = "0" + s; return s; }
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  // Año en dos cifras + trimestre natural (ene-mar = Q1). Se calcula en cada cambio, con la fecha de ese momento.
+  function currentPeriod() {
+    var d = new Date();
+    return pad(d.getFullYear() % 100, 2) + "Q" + (Math.floor(d.getMonth() / 3) + 1);
+  }
+
+  function cleanTitle(s) {
+    return String(s || "")
+      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/_/g, " ")
+      .replace(/[^A-Za-z0-9\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  /* ---------- Construcción del nombre ---------- */
+  function build() {
+    var t = typeById(state.type);
+    var segs = [];
+    var missing = 0;
+    if (!t) return { segs: segs, name: null, projectSegs: [], projectName: null, type: null };
+
+    function need(key, value) {
+      if (value) segs.push({ key: key, label: LABELS[key], value: value });
+      else { segs.push({ key: key, label: LABELS[key], value: null }); missing++; }
+    }
+
+    var prefix = t.id === "CUSTOM" ? state.customPrefix || t.prefix : t.prefix || t.id;
+    segs.push({ key: "type", label: "tipo", value: prefix });
+    t.order.forEach(function (k) {
+      if (k === "market") need(k, state.market);
+      else if (k === "period" && (t.id === "SEO" || state.includePeriod)) {
+        var period = state.customPeriod ? state.period : currentPeriod();
+        need(k, PERIOD_PATTERN.test(period) ? period : "");
+      }
+      else if (k === "id") {
+        var d = state.id.replace(/\D/g, "");
+        need(k, d && Number(d) > 0 ? pad(Number(d), 3) : "");
+      }
+      else if (k === "subtype") need(k, state.subtype);
+      else if (k === "title") {
+        var c = cleanTitle(state.title);
+        if (c || t.titleRequired) need(k, c);
+      }
+      else if (k === "campaign" || k === "piece") need(k, cleanTitle(state[k]));
+      else if (k === "format") need(k, state.format);
+      else if (k === "channel") need(k, state.channel);
+      else if (k === "aspect") need(k, state.aspect);
+      else if (k === "subs") { if (state.subsOn) need(k, state.subsLang ? "SUBS-" + state.subsLang : ""); }
+      else if (k === "version") segs.push({ label: "versión", value: "v" + pad(state.version, 2) });
+    });
+
+    var name = missing ? null : segs.map(function (s) { return s.value; }).join("_");
+    var projectSegs = segs.filter(function (s) {
+      return s.key === "type" || s.key === "market" || s.key === "period";
+    });
+    if (state.projectTitleOn) {
+      var titleKey = t.id === "CAMPAIGN" ? "campaign" : "title";
+      projectSegs.push({ key: titleKey, label: LABELS[titleKey], value: cleanTitle(state[titleKey]) || null });
+    }
+    var projectName = projectSegs.every(function (s) { return s.value != null; })
+      ? projectSegs.map(function (s) { return s.value; }).join("_") : null;
+    return { segs: segs, name: name, projectSegs: projectSegs, projectName: projectName, type: t };
+  }
+
+  /* ---------- Controles ---------- */
+  function group(key, options, opts) {
+    opts = opts || {};
+    var g = mk("div", "grp");
+    g.style.setProperty("--cols", String(opts.cols || options.length));
+    g.setAttribute("role", "group");
+    options.forEach(function (o) {
+      var b = mk("button", "opt" + (opts.small ? " sm" : ""), (opts.labels && opts.labels[o]) || o);
+      b.type = "button";
+      b.id = "o-" + key + "-" + o;
+      b.dataset.key = key;
+      b.dataset.val = o;
+      b.addEventListener("click", opts.onPick ? function () { opts.onPick(o); } : function () {
+        state[key] = state[key] === o ? "" : o;
+        update();
+      });
+      g.appendChild(b);
+    });
+    return g;
+  }
+
+  function field(label, control, o) {
+    o = o || {};
+    var f = mk("div", "field");
+    var row = mk("div", "lbl-row");
+    var l = mk(control.tagName === "INPUT" ? "label" : "span", "lbl", label);
+    if (control.tagName === "INPUT") l.htmlFor = control.id;
+    if (o.optional) l.appendChild(mk("span", "opt-tag", " (opcional)"));
+    row.appendChild(l);
+    if (o.link) {
+      var a = mk("a", "sheet-link", o.link.text);
+      a.href = o.link.href; a.target = "_blank"; a.rel = "noopener";
+      row.appendChild(a);
+    }
+    f.appendChild(row);
+    f.appendChild(control);
+    return f;
+  }
+
+  function textField(key, label, optional) {
+    var inp = mk("input");
+    inp.type = "text"; inp.id = "f-" + key; inp.autocomplete = "off";
+    inp.value = state[key];
+    inp.addEventListener("input", function () { state[key] = inp.value; update(); });
+    return field(label, inp, { optional: optional });
+  }
+
+  var builders = {
+    customPrefix: function () {
+      var inp = mk("input");
+      inp.type = "text"; inp.id = "f-custom-prefix"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.placeholder = "CUST"; inp.value = state.customPrefix;
+      inp.addEventListener("input", function () {
+        inp.value = cleanTitle(inp.value).toUpperCase().replace(/[^A-Z0-9]/g, "");
+        state.customPrefix = inp.value;
+        update();
+      });
+      return field("Prefijo del proyecto", inp);
+    },
+    market: function () { return field("Mercado", group("market", MARKETS, { cols: 6 })); },
+    period: function () {
+      var wrap = mk("div", "period-controls");
+      var details = mk("div", "period-controls");
+      if (state.type !== "SEO") {
+        var includeLabel = mk("label", "period-toggle");
+        var include = mk("input");
+        include.type = "checkbox"; include.id = "f-period-include"; include.checked = state.includePeriod;
+        include.setAttribute("aria-controls", "period-details");
+        includeLabel.appendChild(include);
+        includeLabel.appendChild(mk("span", null, "Incluir año y quarter"));
+        include.addEventListener("change", function () {
+          state.includePeriod = include.checked;
+          details.hidden = !state.includePeriod;
+          update();
+        });
+        wrap.appendChild(includeLabel);
+      }
+      details.id = "period-details";
+      details.hidden = state.type !== "SEO" && !state.includePeriod;
+      var label = mk("label", "period-toggle");
+      var toggle = mk("input");
+      toggle.type = "checkbox"; toggle.id = "f-period-custom"; toggle.checked = state.customPeriod;
+      toggle.setAttribute("aria-controls", "f-period");
+      label.appendChild(toggle);
+      label.appendChild(mk("span", null, "Usar otro período"));
+      var inp = mk("input");
+      inp.type = "text"; inp.id = "f-period"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.placeholder = currentPeriod();
+      inp.value = state.period;
+      inp.hidden = !state.customPeriod;
+      inp.setAttribute("aria-label", "Período personalizado (AAQ1–AAQ4)");
+      inp.setAttribute("aria-invalid", String(Boolean(state.period) && !PERIOD_PATTERN.test(state.period)));
+      toggle.addEventListener("change", function () {
+        state.customPeriod = toggle.checked;
+        inp.hidden = !state.customPeriod;
+        update();
+        if (state.customPeriod) inp.focus();
+      });
+      inp.addEventListener("input", function () {
+        state.period = inp.value.trim().toUpperCase();
+        inp.setAttribute("aria-invalid", String(Boolean(state.period) && !PERIOD_PATTERN.test(state.period)));
+        update();
+      });
+      details.appendChild(label);
+      details.appendChild(inp);
+      wrap.appendChild(details);
+      return field("Período", wrap);
+    },
+    id: function () {
+      var inp = mk("input");
+      inp.type = "text"; inp.id = "f-id"; inp.inputMode = "numeric"; inp.maxLength = 3; inp.autocomplete = "off";
+      inp.value = state.id;
+      inp.addEventListener("input", function () { inp.value = inp.value.replace(/\D/g, ""); state.id = inp.value; update(); });
+      return field("ID", inp, { link: { href: ID_SHEET, text: "ID Sheet ↗" } });
+    },
+    subtype: function () {
+      var opts = SUBTYPES[state.type] || [];
+      return field(state.type === "SS" ? "Tipo de historia" : "Subtipo", group("subtype", opts, { cols: opts.length, labels: SUBTYPE_LABELS }));
+    },
+    title: function () {
+      var t = typeById(state.type);
+      return textField("title", "Título", !t.titleRequired);
+    },
+    campaign: function () { return textField("campaign", "Nombre de la campaña"); },
+    piece: function () { return textField("piece", "Nombre de la pieza"); },
+    format: function () { return field("Formato", group("format", SS_FORMATS, { cols: 4 })); },
+    channel: function () { return field("Canal", group("channel", CHANNELS, { cols: 2, labels: CHANNEL_LABELS })); },
+    aspect: function () { return field("Aspect ratio", group("aspect", ASPECTS, { cols: 4 })); },
+    subs: function () {
+      var wrap = mk("div", "field");
+      var tg = mk("button", "opt", state.subsOn ? "Con subtítulos" : "Sin subtítulos");
+      tg.type = "button"; tg.id = "o-subs-toggle"; tg.setAttribute("aria-pressed", String(state.subsOn));
+      tg.addEventListener("click", function () {
+        state.subsOn = !state.subsOn;
+        if (!state.subsOn) state.subsLang = "";
+        renderForm(); update();
+      });
+      wrap.appendChild(tg);
+      if (state.subsOn) wrap.appendChild(group("subsLang", MARKETS, { cols: 6, small: true }));
+      return field("Subtítulos", wrap);
+    },
+    version: function () {
+      var s = mk("div", "stepper");
+      var minus = mk("button", "opt", "−"); minus.type = "button"; minus.id = "v-minus"; minus.setAttribute("aria-label", "Versión anterior");
+      var plus = mk("button", "opt", "+"); plus.type = "button"; plus.id = "v-plus"; plus.setAttribute("aria-label", "Versión siguiente");
+      var out = mk("output", null, ""); out.id = "v-out";
+      minus.addEventListener("click", function () { state.version = Math.max(1, state.version - 1); update(); });
+      plus.addEventListener("click", function () { state.version = Math.min(99, state.version + 1); update(); });
+      s.appendChild(minus); s.appendChild(out); s.appendChild(plus);
+      return field("Versión", s);
+    }
+  };
+
+  function pickType(v) {
+    state.type = state.type === v ? "" : v;
+    state.projectTitleOn = false;
+    state.customPrefix = "CUST";
+    // Los campos propios de cada tipo se reinician; mercado, título y aspect ratio se conservan.
+    state.subtype = ""; state.format = ""; state.channel = ""; state.id = "";
+    state.campaign = ""; state.piece = "";
+    state.includePeriod = true; state.customPeriod = false; state.period = ""; state.version = 1;
+    state.subsOn = false; state.subsLang = "";
+    renderForm(); update();
+  }
+
+  function renderForm() {
+    var form = $("form");
+    form.textContent = "";
+    var labels = {};
+    TYPES.forEach(function (t) { labels[t.id] = t.label; });
+    form.appendChild(field("Tipo", group("type", TYPES.map(function (t) { return t.id; }), { cols: 3, labels: labels, onPick: pickType })));
+
+    var t = typeById(state.type);
+    if (!t) return;
+    t.order.forEach(function (k) { if (builders[k]) form.appendChild(builders[k]()); });
+  }
+
+  /* ---------- Output ---------- */
+  function renderName(nameId, copyId, segs, name, type) {
+    var nameEl = $(nameId);
+    nameEl.textContent = "";
+    if (!type) {
+      nameEl.appendChild(mk("span", "empty", "Elige un tipo"));
+      $(copyId).disabled = true;
+      return;
+    }
+    segs.forEach(function (s, i) {
+      if (i > 0) nameEl.appendChild(mk("span", "sep", "_"));
+      if (s.value == null) nameEl.appendChild(mk("span", "miss", s.label));
+      else nameEl.appendChild(mk("span", "seg", s.value));
+    });
+    $(copyId).disabled = !name;
+  }
+
+  function renderOutput(b) {
+    $("project-title-option").hidden = !b.type;
+    $("project-title-toggle").checked = state.projectTitleOn;
+    $("project-title-label").textContent = state.type === "CAMPAIGN"
+      ? "Incluir nombre de la campaña en el proyecto" : "Incluir título del video en el proyecto";
+    renderName("project-name", "project-copy", b.projectSegs, b.projectName, b.type);
+    renderName("out-name", "out-copy", b.segs, b.name, b.type);
+  }
+
+  function syncButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll("button.opt[data-key]"), function (btn) {
+      btn.setAttribute("aria-pressed", String(String(state[btn.dataset.key]) === btn.dataset.val));
+    });
+    var vo = $("v-out");
+    if (vo) vo.textContent = "v" + pad(state.version, 2);
+    var vm = $("v-minus"), vp = $("v-plus");
+    if (vm) vm.disabled = state.version <= 1;
+    if (vp) vp.disabled = state.version >= 99;
+  }
+
+  function update() {
+    syncButtons();
+    renderOutput(build());
+  }
+
+  /* ---------- Copiar e historial ---------- */
+  var copyTimers = new WeakMap();
+  function copyText(text, btn, onCopied) {
+    function done(copied) {
+      clearTimeout(copyTimers.get(btn));
+      btn.textContent = copied ? "Copiado ✓" : "No se pudo copiar";
+      copyTimers.set(btn, setTimeout(function () {
+        btn.textContent = "Copiar";
+        copyTimers.delete(btn);
+      }, 1800));
+      if (copied && onCopied) onCopied();
+    }
+    function fallback() {
+      var focused = document.activeElement;
+      var ta = document.createElement("textarea");
+      var copied = false;
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      try { copied = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      if (focused) focused.focus();
+      done(copied);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    }
+    else fallback();
+  }
+
+  function renderHistory() {
+    var list = $("hist-list");
+    list.textContent = "";
+    $("history").hidden = history.length === 0;
+    $("hist-title").textContent = "Historial (" + history.length + ")";
+    history.forEach(function (n) {
+      var li = mk("li", "hist-item");
+      li.appendChild(mk("span", null, n));
+      var b = mk("button", null, "Copiar"); b.type = "button";
+      b.addEventListener("click", function () { copyText(n, b); });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+  }
+
+  function copyOutput(key, buttonId) {
+    var output = build();
+    renderOutput(output);
+    var name = output[key];
+    if (!name) return;
+    copyText(name, $(buttonId), function () {
+      if (history.indexOf(name) !== -1) return;
+      history.unshift(name);
+      history = history.slice(0, 10);
+      saveHistory(); renderHistory();
+    });
+  }
+
+  $("out-copy").addEventListener("click", function () { copyOutput("name", "out-copy"); });
+  $("project-copy").addEventListener("click", function () { copyOutput("projectName", "project-copy"); });
+  $("project-title-toggle").addEventListener("change", function () {
+    state.projectTitleOn = this.checked;
+    update();
+  });
+
+  var clearArmed = false;
+  $("hist-clear").addEventListener("click", function () {
+    var btn = $("hist-clear");
+    if (clearArmed) { history = []; saveHistory(); renderHistory(); clearArmed = false; btn.classList.remove("warn"); btn.textContent = "Borrar"; return; }
+    clearArmed = true; btn.classList.add("warn"); btn.textContent = "¿Seguro?";
+    setTimeout(function () { clearArmed = false; btn.classList.remove("warn"); btn.textContent = "Borrar"; }, 3000);
+  });
+
+  /* ---------- Tema ---------- */
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t) return t;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function paintThemeBtn() { $("theme-btn").textContent = currentTheme() === "dark" ? "☀︎" : "☾"; }
+  try { var saved = localStorage.getItem("naming-v02-theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (e) {}
+  $("theme-btn").addEventListener("click", function () {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("naming-v02-theme", next); } catch (e) {}
+    paintThemeBtn();
+  });
+
+  /* ---------- Arranque ---------- */
+  renderForm(); update(); renderHistory(); paintThemeBtn();
+})();
+</script>
+</body>
+</html>
